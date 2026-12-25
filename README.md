@@ -28,6 +28,11 @@ covers).</sub>
   500), in order.
 - **Radio mode**: "more like this" from any track, with variety enforced (see
   [below](#radio-mode)). Shuffle uses the same rules.
+- **Queue**: the panel next to the library, and what actually plays. Add whole
+  playlists to it with the button next to their name, drag entries to reorder
+  them or drop tracks, albums and artists exactly where they should play,
+  **Mix** shuffles everything still to come (add a few playlists, then mix them
+  together), and **Save as playlist** keeps the result.
 - **Playlists** (drag tracks, albums, artists, imports or queue entries onto
   one in the sidebar; drag rows to reorder), **favorites**, **listening
   stats** (plays, skips, time listened, top tracks/artists, history).

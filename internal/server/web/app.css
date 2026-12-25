@@ -49,21 +49,30 @@ input[type=text], input[type=url], input[type=search], select {
 #sidebar .section { padding: 14px 16px 4px; color: var(--muted); font-size: 12px; text-transform: uppercase; display: flex; justify-content: space-between; align-items: center; }
 #sidebar .section button { padding: 0 7px; }
 #playlists { display: flex; flex-direction: column; }
+#playlists .pl { display: flex; align-items: center; }
+#playlists .pl a { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+#playlists .pl button { background: none; border: none; color: var(--muted); padding: 2px 14px 2px 6px; }
+#playlists .pl button:hover { color: var(--accent); }
 #scan-status { padding: 8px 16px; }
 #scan-status a { padding: 0; color: var(--accent); }
 .svg { display: inline-flex; vertical-align: middle; }
 
 #main { grid-area: main; overflow-y: auto; position: relative; }
 #view { padding: 16px 22px 40px; }
-#queue { grid-area: queue; width: 300px; background: var(--panel); border-left: 1px solid var(--line); overflow-y: auto; }
-.queue-head { display: flex; gap: 6px; align-items: center; padding: 10px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--panel); }
+#queue { grid-area: queue; width: 300px; background: var(--panel); border-left: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; }
+#queue[hidden] { display: none; }
+.queue-head { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 10px; border-bottom: 1px solid var(--line); }
 .queue-head b { flex: 1; }
-#queue-list { margin: 0; padding: 0; list-style: none; }
+.queue-actions { display: flex; gap: 6px; width: 100%; }
+.queue-actions #queue-save { flex: 1; }
+#queue-list { margin: 0; padding: 0; list-style: none; overflow-y: auto; }
 #queue-list li { padding: 6px 10px; display: flex; gap: 6px; align-items: center; cursor: pointer; border-bottom: 1px solid var(--line); }
 #queue-list li.current { background: var(--panel2); border-left: 3px solid var(--accent); }
 #queue-list li.played { opacity: .5; }
 #queue-list li .t { flex: 1; min-width: 0; }
 #queue-list li button { padding: 0 6px; }
+#queue-list li.drop-before { box-shadow: inset 0 2px 0 var(--accent); }
+#queue-list li.drop-after { box-shadow: inset 0 -2px 0 var(--accent); }
 
 #stage { background: #000; position: sticky; top: 0; z-index: 2; border-bottom: 1px solid var(--line); }
 #stage-video video { display: block; width: 100%; max-height: 62vh; background: #000; }

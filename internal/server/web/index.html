@@ -40,7 +40,14 @@
   </main>
 
   <aside id="queue" hidden>
-    <div class="queue-head"><b>Queue</b> <button id="queue-clear">Clear</button> <button id="queue-close">✕</button></div>
+    <div class="queue-head">
+      <b>Queue</b> <span id="queue-info" class="muted small"></span> <button id="queue-close" title="Hide queue">✕</button>
+      <div class="queue-actions">
+        <button id="queue-mix" title="Shuffle the order of the upcoming tracks">Mix</button>
+        <button id="queue-save" title="Save the whole queue as a new playlist">Save as playlist</button>
+        <button id="queue-clear" title="Remove everything but the current track">Clear</button>
+      </div>
+    </div>
     <ol id="queue-list"></ol>
   </aside>
 
