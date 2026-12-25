@@ -207,8 +207,14 @@ function insertInQueue(tracks, at) {
   renderQueue();
 }
 
+// Where the entry that was at position i is now, or -1 if it is gone. The queue
+// can change while a drag, or the load of what was dropped, is under way.
+const queuePos = (t, i) => P.queue[i] === t ? i : P.queue.indexOf(t);
+
 // Move an entry to the gap before position `to` (queue.length = the end).
 function moveInQueue(from, to) {
+  if (!P.queue[from]) return; // from a menu opened on a queue since replaced
+  to = Math.min(to, P.queue.length);
   const [t] = P.queue.splice(from, 1);
   const dest = to > from ? to - 1 : to;
   P.queue.splice(dest, 0, t);
@@ -359,6 +365,7 @@ async function playStation(st) {
   audio.play().catch(fail);
   api.post(`/api/stations/${st.id}/played`).catch(() => {});
   updateNow();
+  renderQueue();
   markPlaying();
 }
 
@@ -488,8 +495,11 @@ function renderQueue(follow = false) {
     h('div', { class: 't' }, h('div', { class: 'ellipsis' }, t.title), h('div', { class: 'ellipsis muted small' }, t.artist)),
     h('button', { title: 'More', onclick: e => { lastMenuEvent = e; menu(e, actions()); } }, '⋯'),
     i !== P.idx ? h('button', { title: 'Remove', onclick: e => { e.stopPropagation(); removeFromQueue(i); } }, '✕') : null);
-    dragSource(li, () => ({ ...dragTracks([t]), from: { queue: true, index: i } }));
-    rowDropTarget(li, i, { owns: from => from.queue, drop: dropOnQueue });
+    dragSource(li, () => ({ ...dragTracks([t]), from: { queue: true, index: i, track: t } }));
+    rowDropTarget(li, i, { owns: from => from.queue, drop: (d, to) => dropOnQueue(d, () => {
+      const at = queuePos(t, i);
+      return at < 0 ? Math.min(to, P.queue.length) : at + to - i;
+    }) });
     return li;
   }));
   if (P.mode) ol.append(h('li', { class: 'muted small' }, P.mode === 'radio' ? 'Radio continues with similar music…' : 'Shuffle continues…'));
@@ -498,12 +508,13 @@ function renderQueue(follow = false) {
   if (c) c.scrollIntoView({ block: 'nearest' });
 }
 
-// Something dropped at position `to` (0 = top, queue.length = end).
-async function dropOnQueue(d, to) {
-  if (d.from && d.from.queue) { moveInQueue(d.from.index, to); return; }
+// Something dropped on the queue. where() gives the position (0 = top,
+// queue.length = end); it is asked only once the tracks are loaded.
+async function dropOnQueue(d, where) {
+  if (d.from && d.from.queue) { moveInQueue(queuePos(d.from.track, d.from.index), where()); return; }
   const ts = await d.load();
   if (!ts.length) return;
-  insertInQueue(ts, to);
+  insertInQueue(ts, where());
   toast(`Added ${ts.length} to queue`);
 }
 
@@ -530,9 +541,10 @@ async function loadPlaylists() {
   playlists = await api.get('/api/playlists');
   $('#playlists').replaceChildren(...playlists.map(p => {
     const a = h('a', { href: `#/playlist/${p.id}`, 'data-nav': true, title: 'Drop tracks here to add them' }, p.name);
-    dropTarget(a, async d => addToPlaylist(p, await d.load()));
-    return h('div', { class: 'pl' }, a,
+    const row = h('div', { class: 'pl' }, a,
       h('button', { title: `Add “${p.name}” to the queue`, 'aria-label': `Add “${p.name}” to the queue`, onclick: () => queuePlaylist(p).catch(fail) }, icon('queueAdd', 18)));
+    dropTarget(row, async d => addToPlaylist(p, await d.load()));
+    return row;
   }));
   highlightNav();
 }
@@ -581,7 +593,7 @@ function addToPlaylistMenu(ev, tracks, { except, then } = {}) {
 // dataTransfer, which dragover handlers aren't allowed to read.
 
 const DRAG_TYPE = 'application/x-easy-music';
-// { load: async () => [tracks], from?: { playlist, index } | { queue: true, index } }
+// { load: async () => [tracks], from?: { playlist, index } | { queue: true, index, track } }
 let dragged = null;
 
 function dragSource(el, get) {
@@ -640,7 +652,7 @@ const dragQuery = (q, label) => ({ load: async () => (await api.get(`/api/tracks
 // Below the last entry, or on the panel's header: add at the end.
 dropTarget($('#queue'), async (d, e) => {
   if (d.from && d.from.queue && e.target.closest('.queue-head')) return;
-  await dropOnQueue(d, P.queue.length);
+  await dropOnQueue(d, () => P.queue.length);
 });
 // The playing track, from the player bar.
 dragSource($('#player .now'), () => dragTracks(cur() && !P.station ? [cur()] : []));
@@ -1128,6 +1140,8 @@ let wasScanning = false;
 $('#now-cover').addEventListener('error', e => { e.target.style.visibility = 'hidden'; });
 loadPlaylists().catch(fail);
 updateNow();
-// Open unless it was closed; on a phone it would cover the page.
-showQueue(innerWidth > 800 && localStorage.getItem('queueOpen') !== '0');
+// Open unless it was closed. On a phone it would cover the page, and on a small
+// desktop window it squeezes the track titles: there only if it was opened.
+const queueOpen = localStorage.getItem('queueOpen');
+showQueue(innerWidth > 800 && (queueOpen === '1' || queueOpen !== '0' && innerWidth >= 1200));
 refreshStatus().finally(route);
